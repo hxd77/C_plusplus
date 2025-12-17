@@ -1,192 +1,88 @@
 #include<iostream>
-#include<string>
-#include<string.h>
+#include<algorithm>
+#include<cstring>
+#include<chrono>
+#include<thread>
+#include<vector>
 using namespace std;
-
-class MyString{
-public:
-	MyString();
-	MyString(const char*const cMyString);//双常量，常量字符的常量指针
-	MyString(const MyString&rhe);
-	~MyString();
-
-	char &operator[](unsigned short offset);//返回引用可以修改数据，适用于非const对象
-	char operator[](unsigned short offset)const;//返回char型，不可以修改数据适用于const常对象
-	MyString operator+(const MyString&s);
-	void operator+=(const MyString&s);
-	MyString & operator=(const MyString&s);//重载=号，在自身字符串上修改
-
-	unsigned short getLen()const{
-		return itsLen;
-	}
-	const char*getMyString() const {
-		return itsMyString;
-	}
-private:
-	MyString(unsigned short len);//私有构造函数体
-	char *itsMyString;
-	unsigned short itsLen;
-};
-
-MyString::MyString()
+const int N = 300100, P = 998244353;	//模数为p，数组长度限制为N
+int A[N], B[N], C[N], r[N];
+int qpow(int x, int y)//快速模幂算法
 {
-	itsMyString=new char[1];
-	itsMyString[0]='\0';
-	itsLen=0;
+	int res(1);
+	while (y)
+	{
+		if (y & 1) res = 1ll * res*x%P;
+		x = 1ll * x*x%P;
+		y >>= 1;
+	}
+	return res;
+}
+ 
+void ntt(int *x, int lim, int opt)//请使用多线程编程思想，对此函数进行优化
+{
+	int i, j, k, m, gn, g, tmp;
+	for (i = 0; i < lim; ++i)
+		if (r[i] < i)
+			swap(x[i], x[r[i]]);
+	for (m = 2; m <= lim; m <<= 1)
+	{
+		k = m >> 1;
+		gn = qpow(3, (P - 1) / m);
+		for (i = 0; i < lim; i += m)
+		{
+			g = 1;
+            //1ll的目的是防止乘法的数据溢出
+			for (j = 0; j < k; j++, g = 1ll * g*gn%P)
+			{
+				tmp = 1ll * x[i + j + k] * g%P;
+				x[i + j + k] = (x[i + j] - tmp + P) % P;
+				x[i + j] = (x[i + j] + tmp) % P;
+			}
+		}
+	}
+//  逆ntt计算流程，与实验无关
+// 	if (opt == -1)
+// 	{
+// 		reverse(x + 1, x + lim);
+// 		int inv = qpow(lim, P - 2);
+// 		for (i = 0; i < lim; ++i)
+// 			x[i] = 1ll * x[i] * inv%P;
+// 	}
 }
 
-MyString::MyString(unsigned short len)//私有构造函数
-{
-	itsMyString=new char [len+1];
-	for(unsigned short i=0;i<=len;i++)
-	{
-		itsMyString[i]='\0';
-	}
-	itsLen=len;
-}
-
-MyString::MyString(const char*const cMyString)
-{
-	itsLen=strlen(cMyString);
-	itsMyString=new char [itsLen+1];
-	for(unsigned short i=0;i<itsLen;i++)
-	{
-		itsMyString[i]=cMyString[i];
-	}
-	itsMyString[itsLen]='\0';
-}
-
-MyString::MyString(const MyString &rhs)//复制构造函数
-{
-	itsLen=rhs.getLen();
-	itsMyString=new char[itsLen+1];
-	for(unsigned short i=0;i<itsLen;i++)
-	{
-		itsMyString[i]=rhs[i];
-	}
-	itsMyString[itsLen]='\0';
-}
-
-MyString::~MyString()
-{
-	delete [] itsMyString;
-	itsLen=0;
-}
-
-/*按值返回）
-❌ 问题 1：性能差
-
-按值返回意味着：
-
-会调用拷贝构造函数
-
-会生成一个临时对象
-
-可能再次分配内存
-
-这是 完全多余的。
-
-❌ 问题 2：无法链式赋值*/
-MyString& MyString::operator=(const MyString&rhs)	//重载=号，在自身字符串上修改
-{
-	if(this==&rhs)//如果当前对象和rhs指向同一块对象
-	{
-		return *this;
-	}
-	delete[]itsMyString;//先删除原有的字符串
-	itsLen=rhs.getLen();
-	itsMyString=new char[itsLen+1];
-	for(unsigned short i=0;i<itsLen;i++)
-	{
-		itsMyString[i]=rhs[i];
-	}
-	itsMyString[itsLen]='\0';
-	return *this;
-}
-
-//第一个返回引用，允许修改；第二个返回值，是只读版本，用于 const 对象。
-char & MyString::operator[](unsigned short offset)
-{
-	if(offset>itsLen)
-	{
-		return itsMyString[itsLen-1];
-	}
-	else
-		return itsMyString[offset];
-}
-
-char MyString::operator[](unsigned short offset)const
-{
-	if(offset>itsLen)
-	{
-		return itsMyString[itsLen-1];
-	}
-	else
-		return itsMyString[offset];
-}
-
-MyString MyString::operator+(const MyString&rhs)
-{
-	unsigned short totalLen=itsLen+rhs.getLen();
-	MyString temp(totalLen);
-	unsigned short i=0;
-	for(i=0;i<totalLen;i++)
-	{
-		temp[i]=itsMyString[i];
-	}
-	for(unsigned short j=0;j<rhs.getLen();j++,i++)
-	{
-		temp[i]=rhs[i-itsLen];
-	}
-	temp[totalLen]='\0';
-	return temp;
-}
-
-void MyString::operator+=(const MyString&rhs)
-{
-	unsigned short rhsLen=rhs.getLen();
-	unsigned short totalLen=itsLen+rhsLen;
-	MyString temp(totalLen);
-	unsigned short i=0;
-	for(i=0;i<itsLen;i++)
-	{
-		temp[i]=itsMyString[i];
-	}
-	for(unsigned short j=0;j<rhs.getLen();j++,i++)
-	{
-		temp[i]=rhs[i-itsLen];
-	}
-	temp[totalLen]='\0';
-	*this=temp;
-}
-
-int main()
-{
-	MyString s1("initial test");
-	cout<<"S1:	\t"<<s1.getMyString()<<endl;
-
-	const char*temp="Hello World";//先自动转为 MyString(temp)，再调用 operator=
-	s1=temp;
-	cout<<"S1:	\t"<<s1.getMyString()<<endl;
-
-	char tempTwo[20];
-	strcpy(tempTwo,";	nice to be here!");
-	s1+=tempTwo;//也是先自动转为MyString(tempTwo),在调用operator+=
-	cout<<"tempTwo:	\t"<<tempTwo<<endl;
-	cout<<"S1:	\t"<<s1.getMyString()<<endl;
-
-	cout<<"S1[4]:	\t"<<s1[4]<<endl;//调用引用的[],可以修改值
-	s1[4]='x';
-	cout<<"S1:	\t"<<s1.getMyString()<<endl;
-	
-	cout<<"S1[999]:	\t"<<s1[999]<<endl;
-
-	MyString s2("Another myString");
-	MyString s3;
-	s3=s1+s2;
-	cout<<"S3:	\t"<<s3.getMyString()<<endl;
-	MyString s4;
-	s4="Why does this work?";
-	cout<<"S4:	\t"<<s4.getMyString()<<endl;
-	return 0;
+int main() {
+    // 初始化随机数生成器
+    srand(time(nullptr));
+    int i, lim = 1, n = N / 2; // 设 n 是 N 的一半，确保进行乘法后数据位数不会溢出
+    // 用随机数填充 A 和 B，用大数组模拟十进制下的大数表示
+    for (i = 0; i < n; i++) {
+        A[i] = rand() % 10; 
+        B[i] = rand() % 10;
+    }
+    // 计算适当的 lim 值
+    while (lim < n) lim <<= 1;
+    // 初始化 r 数组
+    for (i = 0; i < lim; ++i) {
+        r[i] = (i & 1) * (lim >> 1) + (r[i >> 1] >> 1);
+    }
+    auto start = chrono::high_resolution_clock::now();
+    // 对 A 和 B 进行 NTT
+    ntt(A, lim, 1);
+    ntt(B, lim, 1);
+    auto end = chrono::high_resolution_clock::now();
+    chrono::duration<double, nano> elapsed = end - start;
+    cout << "NTT took " << elapsed.count() << " nanoseconds to execute.\n";//计算两次NTT的总时间，单位为纳秒
+    // 计算 C = A * B的过程，与实验无关
+    // for (i = 0; i < lim; ++i) {
+    //     C[i] = 1ll * A[i] * B[i] % P;
+    // }
+    // 对 C 进行逆 NTT
+    // ntt(C, lim, -1);
+    // 进行乘法进位处理
+    // for (i = 0; i < lim; ++i) {
+    //     C[i + 1] += C[i] / 10;
+    //     C[i] %= 10;
+    // }
+    return 0;
 }

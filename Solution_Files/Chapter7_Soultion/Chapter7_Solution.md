@@ -212,3 +212,300 @@ Mammal destructor...
 
 ## 7-7 定义一个基类及其派生类，在构造函数中输出提示信息，构造派生类的对象，观察构造函数的执行情况。
 
+解：
+
+```c++
+#include<iostream>
+using namespace std;
+
+class BaseClass
+{
+public:
+    BaseClass();
+};
+
+BaseClass::BaseClass()
+{
+    cout<<"构造基类对象!"<<endl;
+}
+
+class DerivedClass:public BaseClass
+{
+public:
+    DerivedClass();
+};
+
+DerivedClass::DerivedClass()
+{
+    cout<<"构造派生类对象!"<<endl;
+}
+
+int main()
+{
+    DerivedClass d;
+    return 0;
+}
+```
+
+程序运行输出:
+```
+构造基类对象!
+构造派生类对象!
+```
+
+
+
+## 7-8 定义一个Document类，有数据成员name，从Document派生出Book类，增加数据成员pageCount。
+
+解：
+
+```c++
+#include<iostream>
+#include<cstring>
+using namespace std;
+
+class Document{
+public:
+    Document(){};
+    Document(const char*nm);
+    void PrintNameOf(); //Print name;
+private:
+    char*name;  //Document name
+};
+
+Document::Document(const char*nm)
+{
+    name=new char[strlen(nm)+1];
+    strcpy(name,nm);
+}
+
+void Document::PrintNameOf()
+{
+    cout<<name<<endl;
+}
+
+class Book:public Document
+{
+public:
+    Book(const char*nm,long pagecount);
+    void PrintNameOf();
+private:
+    long pageCount;
+};
+
+Book::Book(const char*nm,long pagecount):
+Document(nm)
+{
+    pageCount=pagecount;
+}
+
+void Book::PrintNameOf()
+{
+    cout<<"Name of book: ";
+    Document::PrintNameOf();
+}
+
+int main()
+{
+    Document a("Document1");
+    Book b("Book1",100);
+    b.PrintNameOf();
+    return 0;
+}
+```
+
+程序运行输出:
+
+```
+Name of book: Book1
+```
+
+
+
+## 7-9 定义一个基类Base，有两个公有成员函数fn1()，fn2()，私有派生出Derived类，如何通过Derived类的对象调用基类的函数fn1()？
+
+解:
+
+```c++
+#include<iostream>
+using namespace std;
+
+class Base
+{
+public:
+    int fn1()const {return 1;}
+    int fn2()const {return 2;}
+};
+
+
+class Derived:private Base
+{
+public:
+    int fn1() {return Base::fn1();}
+    int fn2() {return Base::fn2();}
+};
+
+int main()
+{
+    Derived a;
+    a.fn1();
+    return 0;
+}
+```
+
+
+
+## 7-10 定义一个Object类，有数据成员weight及相应的操作函数，由此派生出Box类，增加数据成员height和width及相应的操作函数，声明一个Box对象，观察构造函数与析构函数的调用顺序。
+
+解:
+
+```c++
+#include<iostream>
+using namespace std;
+
+class Object{
+public:
+    Object()
+    {
+        cout<<"构造Object对象"<<endl;
+        weight=0;
+    }
+    int getWeight()
+    {
+        return weight;
+    }
+    void setWeight(int n)
+    {
+        weight=n;
+    }
+
+    ~Object()
+    {
+        cout<<"析构Object对象"<<endl;
+    }
+private:
+    int weight;
+};
+
+class Box:public Object
+{
+public:
+    Box()
+    {
+        cout<<"析构Box对象"<<endl;
+        height=width=0;
+    }
+    int getHeight()
+    {
+        return height;
+    }
+    int getWidth()
+    {
+        return width;
+    }
+    void setHeight(int n)
+    {
+        height=n;
+    }
+    void setWeight(int n)
+    {
+        width=n;
+    }
+    ~Box()
+    {
+        cout<<"析构Box对象"<<endl;
+    }
+private:
+    int height,width;
+};
+
+int main()
+{
+    Box a;
+    return 0;
+}
+```
+
+程序运行输出:
+
+```
+构造Object对象
+析构Box对象
+析构Box对象
+析构Object对象
+```
+
+
+
+## 7-11 定义一个基类BaseClass，从它派生出类DerivedClass，BaseClass有成员函数fn1()，fn2()，DerivedClass也有成员函数fn1()，fn2()，在主函数中声明一个DerivedClass的对象，分别用DerivedClass的对象以及BaseClass和DerivedClass的指针来调用fn1()，fn2()，观察运行结果。
+
+解:
+
+```c++
+#include<iostream>
+using namespace std;
+
+class BaseClass
+{
+public:
+    void fn1();
+    void fn2();
+};
+
+void BaseClass::fn1()
+{
+    cout<<"调用基类的函数fn1()"<<endl;
+}
+
+void BaseClass::fn2()
+{
+    cout<<"调用基类的函数fn2()"<<endl;
+}
+
+class DerivedClass:public BaseClass
+{
+public:
+    void fn1();
+    void fn2();
+};
+
+void DerivedClass::fn1()
+{
+    cout<<"调用派生类的函数fn1()"<<endl;
+}
+
+
+void DerivedClass::fn2()
+{
+    cout<<"调用派生类的函数fn2()"<<endl;
+}
+
+int main()
+{
+    DerivedClass aDerivedClass;
+    DerivedClass*pDerivedClass=&aDerivedClass;
+    BaseClass *pBaseClass =&aDerivedClass; //派生类对象的地址也可以隐含转换为指向基类的指针
+
+    aDerivedClass.fn1();
+    aDerivedClass.fn2();
+    pBaseClass->fn1();
+    pBaseClass->fn2();
+    pDerivedClass->fn1();
+    pDerivedClass->fn2();
+    return 0;
+}
+```
+
+程序运行输出:
+
+```c++
+调用派生类的函数fn1()
+调用派生类的函数fn2()
+调用基类的函数fn1()
+调用基类的函数fn2()
+调用派生类的函数fn1()
+调用派生类的函数fn2()
+```
+
+
+
