@@ -509,3 +509,170 @@ int main()
 
 
 
+## 7-12 组合与继承有什么共同点和差异? 通过组合生成的类与被组合的类之间的逻辑关系是什么? 继承呢?
+解:
+
+组合和继承它们都使得已有对象成为新对象的一部分，从而达到代码复用的目的。组合和继承其实反映了两种不同的对象关系。
+组合反应的是"有一个(has-a)"的关系，如果类B中存在一个类A的内嵌对象，表示的是每一个B类型的对象都"有一个"A类型的对象，A类型的对象与B类型的对象是部分与整体的关系。
+
+继承反映的是"是一个(is-a)"的关系，如果类A是类B的公有基类，那么这表示每一个B类型的对象都"是一个"A类型的对象，B类型的对象与A类型的对象是特殊与一般的关系。
+
+
+
+## 7-13 思考例 7-6 和例 7-8 中Derived类的各个数据成员在Derived对象中存放的位置，编写程序输出它们各自的地址来验证自己的推断。
+
+解:
+
+例 7-6 测试程序:
+
+```c++
+#include<iostream>
+using namespace std;
+
+class Base1{		//定义基类Base1
+public:
+    int var;
+    void fun(){cout <<"Member of Base1"<<endl;}    
+};
+
+class Base2{       //定义基类Base2
+public:
+    int var;
+    void fun(){cout <<"Member of Base2"<<endl;}
+};
+
+class Derived:public Base1,public Base2{    //定义派生类Derived
+public:
+    int var;        //同名数据成员
+    void fun(){cout <<"Member of Derived"<<endl;} //同名函数成员
+};
+
+int main(){
+    Derived d;
+    cout<<"Base pointer: "<<&d<<endl;
+    cout<<"Base1 's var pointer: "<<&(d.Base1::var)<<endl; //作用域分辨符标识
+    cout<<"Base2 's var pointer: "<<&(d.Base2::var)<<endl; 
+    return 0;
+}
+```
+
+运行结果:
+
+```
+Base pointer: 0xb55dff8b4                                                                                                                                                          
+Base1 's var pointer: 0xb55dff8b4                                                                                                                                                  
+Base2 's var pointer: 0xb55dff8b8 
+```
+
+
+
+例 7-8 测试程序:
+
+```c++
+#include<iostream>
+using namespace std;
+
+class Base0{        //定义基类Base0
+public:
+    int var0;
+    void fun0(){cout<<"Member of Base0"<<endl;}
+};
+
+class Base1:virtual public Base0{    //定义派生类Base1 虚基类
+public:
+    int var1;
+};
+
+class Base2:virtual public Base0{    //定义派生类Base2
+public:
+    int var2;
+};
+
+class Derived:public Base1,public Base2{    //定义派生类Derived
+public:
+    int var;
+    void fun(){cout<<"Member of Derived"<<endl;}
+};
+
+int main(){
+    Derived d;
+    Base0*p=&d;
+    p->fun0();
+    cout<<"Base pointer: "<<&d<<endl;
+    cout<<"Base1 's pointer value: "<<p<<endl;
+    cout<<"Base1 's var pointer: "<<&(d.Base1::var1)<<endl;
+    cout<<"Base2 's var pointer: "<<&(d.Base2::var2)<<endl;
+    cout<<"Derived 's var pointer: "<<&(d.var)<<endl;
+    cout<<"Base1 's Base0 's var0 pointer: "<<&(d.Base1::Base0::var0)<<endl; //跟p一样
+    cout<<"Base2 's Base0 's var0 pointer: "<<&(d.Base2::Base0::var0)<<endl;
+    return 0;
+}
+```
+
+运行结果:
+
+```txt
+Member of Base0
+Base pointer: 0x912b5ff6d0
+Base1 's pointer value: 0x912b5ff6f0
+Base1 's var pointer: 0x912b5ff6d8
+Base2 's var pointer: 0x912b5ff6e8
+Derived 's var pointer: 0x912b5ff6ec
+Base1 's Base0 's var0 pointer: 0x912b5ff6f0
+Base2 's Base0 's var0 pointer: 0x912b5ff6f0
+```
+
+
+
+## 7-14 基类与派生类的对象、指针或引用之间，哪些情况下可以隐含转换？那些情况下可以显式转换？在涉及多重继承或虚继承的情况下，在转换时会面临哪些新问题？
+
+解: 派生类指针可以隐含转换为基类指针，而派生类指针要想转换为基类指针，则转换一定要显式地进行。对于引用来说，情况亦如此。基类对象一般无法被显式转换为派生类对象，而从派生类对象到基类对象的转换能够执行。在多重继承情况下，执行基类指针到派生类指针的显式转换时，有时需要将指针所存储的地址值进行调整后才能得到新指针的值，但是，如果A类型是B类型的虚拟基类。虽然B类型的指针可以隐含转换为A类型指针，但A类型指针却无法通过static_cast隐含转换为B类型的指针。
+
+
+
+## 7-15下面的程序能得到预期的结果吗？如何避免类似问题的发生？
+
+```c++
+#include<iostream>
+using namespace std;
+struct Base1{int x;};
+struct Base2{float y;};
+struct Derived:Base1,Base2{};
+int main(){
+    Derived*pd=new Derived;
+    pd->x=1;pd->y=2.0f;
+    void*pv=pd;
+    Base2*pb=static_cast<Base2*>(pv);
+    cout<<pd->y<<" "<<pb->y<<endl;
+    delete pb;
+    return 0;
+}
+```
+
+解: 不能，派生类到基类的转换要直接使用隐式转换。
+
+```c++
+#include<iostream>
+using namespace std;
+struct Base1{int x;};
+struct Base2{float y;};
+struct Derived:Base1,Base2{};
+int main(){
+    Derived*pd=new Derived;
+    pd->x=1;pd->y=2.0f;
+    Base2*pb=pd;
+    cout<<pd->y<<" "<<pb->y<<endl;
+    delete pd;
+    return 0;
+}
+```
+
+运行结果;
+
+```
+2 2
+```
+
+
+
+ 
