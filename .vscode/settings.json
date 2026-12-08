@@ -54,6 +54,6 @@
     "gitdoc.enabled": true,
     "gitdoc.autoPush": "onCommit",
     "gitdoc.pushMode": "push",
-    "gitdoc.autoPull": "off",
-    "gitdoc.pullOnOpen": false
+    "gitdoc.autoPull": "afterDelay",
+    "gitdoc.pullOnOpen": true
 }
