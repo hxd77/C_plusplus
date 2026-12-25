@@ -51,7 +51,7 @@
         "streambuf": "cpp",
         "typeinfo": "cpp"
     },
-    "gitdoc.enabled": true,
+    "gitdoc.enabled": false,
     "gitdoc.autoPush": "onCommit",
     "gitdoc.pushMode": "push",
     "gitdoc.autoPull": "afterDelay",
